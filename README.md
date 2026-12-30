@@ -40,35 +40,80 @@ However, each cloud provider has a different mechanism for establishing trust an
 | Firewall             | Security Groups | VPC Firewall        | Network Security Groups    |
 
 
-## **5. AWS — OIDC configuration**
+
+# **1. Common configuration**
+
+I will use the following example naming convention throughout the setup.
+
+| Parameter              | Example value                     |
+| ---------------------- | --------------------------------- |
+| GitHub owner           | `arumullayaswanth`                |
+| GitHub repository      | `multi-cloud-infrastructure-oidc` |
+| Branch                 | `main`                            |
+| AWS IAM role           | `github-terraform`                |
+| GCP project            | `tagent-519207`                   |
+| GCP identity pool      | `github-pool`                     |
+| GCP identity provider  | `github-provider`                 |
+| GCP service account    | `github-terraform`                |
+| Azure app registration | `github-terraform`                |
+| Azure resource group   | `tagent-production-rg`            |
+
+Replace the example values with your actual configuration wherever necessary.
+
+# **2. AWS — OIDC configuration**
+
+## **Step 1: Create an OIDC identity provider**
+
+### **Console method**
 
 
-### **Step 1: Create an identity provider**
+1. Open the [AWS Management Console](https://console.aws.amazon.com/?utm_source=chatgpt.com).
+2. Search for **IAM**.
+3. Click **IAM**.
+4. Click **Identity providers** in the left navigation.
+5. Click **Add provider**.
+6. Select **OpenID Connect**.
+7. Enter the following values.
 
-Navigate to:
-
-**AWS Console → IAM → Identity providers → Add provider**
-
-| Parameter     | Value                                         |
+| Field         | Value                                         |
 | ------------- | --------------------------------------------- |
 | Provider type | OpenID Connect                                |
 | Provider URL  | `https://token.actions.githubusercontent.com` |
 | Audience      | `sts.amazonaws.com`                           |
 
-### **Step 2: Create an IAM role**
+8\. Click **Add provider**.
 
-Navigate to IAM → Roles → Create role.
+## **Step 2: Create an IAM role**
 
-| Parameter         | Value                                   |
-| ----------------- | --------------------------------------- |
-| Trusted entity    | Web identity                            |
-| Identity provider | GitHub OIDC                             |
-| Role name         | `github-terraform-role`                 |
-| Permissions       | Custom infrastructure deployment policy |
+### **Console method**
 
-### **Step 3: Configure the trust policy**
 
-The following example uses an immutable GitHub repository subject. Replace all placeholders with your actual values.
+1. Open **IAM**.
+2. Click **Roles**.
+3. Click **Create role**.
+4. Under Trusted entity type, select **Web identity**.
+5. Select the GitHub OIDC identity provider.
+6. Select the audience `sts.amazonaws.com`.
+7. Enter your GitHub organization or username.
+8. Enter the repository name.
+9. Enter the branch `main`, if using branch-based authentication.
+10. Click **Next**.
+11. Select your custom IAM deployment policy.
+12. Click **Next**.
+13. Enter the role name `github-terraform`.
+14. Click **Create role**.
+
+## **Step 3: Configure the trust policy**
+
+### **Console method**
+
+1. Navigate to **IAM → Roles**.
+2. Search for `github-terraform`.
+3. Open the role.
+4. Click **Trust relationships**.
+5. Click **Edit trust policy**.
+6. Paste the following policy.
+7. Click **Update policy**.
 
 ```json
 {
@@ -83,7 +128,7 @@ The following example uses an immutable GitHub repository subject. Replace all p
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:OWNER@OWNER_ID/REPO@REPO_ID:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub": "EXPECTED_GITHUB_SUBJECT"
         }
       }
     }
@@ -91,7 +136,59 @@ The following example uses an immutable GitHub repository subject. Replace all p
 }
 ```
 
-### **Step 4: GitHub Actions authentication**
+For a repository using the legacy subject format:
+
+```plaintext
+repo:arumullayaswanth/multi-cloud-infrastructure-oidc:ref:refs/heads/main
+```
+
+For a repository using immutable subjects:
+
+```plaintext
+repo:OWNER@OWNER_ID/REPO@REPO_ID:ref:refs/heads/main
+```
+
+
+
+## **Step 4: Assign permissions**
+
+### **Console method**
+
+1. Open **IAM → Policies**.
+2. Click **Create policy**.
+3. Select the JSON editor.
+4. Enter your reviewed infrastructure permissions.
+5. Click **Next**.
+6. Name the policy `github-terraform-policy`.
+7. Click **Create policy**.
+8. Navigate to **IAM → Roles → github-terraform**.
+9. Click **Add permissions → Attach policies**.
+10. Select your custom policy.
+11. Click **Add permissions**.
+
+### **CLI method**
+
+```bash
+aws iam attach-role-policy \
+  --role-name github-terraform \
+  --policy-arn arn:aws:iam::ACCOUNT_ID:policy/github-terraform-policy
+```
+
+Do not assign `AdministratorAccess` to the deployment role.
+
+## **Step 5: Copy the role ARN**
+
+Navigate to:
+
+**IAM → Roles → github-terraform → Summary → ARN**
+
+Example:
+
+```plaintext
+arn:aws:iam::ACCOUNT_ID:role/github-terraform
+```
+
+## **Step 6: GitHub Actions authentication**
 
 ```yaml
 permissions:
@@ -106,119 +203,222 @@ steps:
     uses: aws-actions/configure-aws-credentials@v4
     with:
       role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-      aws-region: us-east-1
+      aws-region: ${{ vars.AWS_REGION }}
 
   - name: Verify Authentication
     run: aws sts get-caller-identity
 ```
 
-Official documentation: [AWS OIDC configuration](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws?utm_source=chatgpt.com)
+---
 
-## **6. GCP — Workload Identity Federation**
 
-[Google Cloud’s Munich Sovereign Cloud Hub and Its Implications for European Digital Infrastructure](https://images.openai.com/static-rsc-4/Tof8rX5cKjxoBOcB-If9QO8LP4U6Eh3PtF2Jj31nWCMnYC-4sxBiWrykorrssBvP2cS8svEt4eiYbIGNqwpnIpk4zKJ9CckCFwlG8c22KwmwdFMz18Lpu-Tg5MmxhwW8feOxd1Cwu_Gbe8nK2TIhHzeL1z6HKMvmQcZAZryJILE?purpose=inline)
+# **3. GCP — Workload Identity Federation**
 
-In GCP, instead of creating an AWS-style IAM OIDC provider and role, we will use a Workload Identity Pool, an OIDC provider and a service account.
 
-GitHub Actions OIDC Token
+## **Step 1: Select your GCP project**
 
-Workload Identity Pool
+### **Console method**
 
-OIDC Provider + Attribute Condition
+1. Open [Google Cloud Console](https://console.cloud.google.com/?utm_source=chatgpt.com).
+2. Click the project selector at the top.
+3. Select your organization, if applicable.
+4. Select your `tagent` project.
+5. Verify the project ID.
 
-Google Security Token Service
+| Parameter    | Value           |
+| ------------ | --------------- |
+| Project name | `tagent`        |
+| Project ID   | `tagent-519207` |
 
-Service Account Impersonation
 
-GCP Infrastructure
+## **Step 2: Enable required APIs**
 
-### **Step 1: Enable required APIs**
+### **Console method**
 
-Open Google Cloud Shell.
+[How to Access Google Calendar Information with a Service Account](https://images.openai.com/static-rsc-4/A-43Ykwf_8dm3MvfeTWJY5hxOTZbjOnK2zSHIavXWEPB6XaKF67IpLpeNoio0XfwnARcjBq7l2gDaIWOc0rwwUs0wvkZHJMr9rVEkRVgHL__FS3tA1R6l0ESqL7nzYUbLWGWfri7JA_Y_xy4ySiheGDqVmdFUkFWXsidkezP0_w?purpose=inline)
 
-```bash
-gcloud config set project YOUR_PROJECT_ID
+[cdata.com](https://www.cdata.com/kb/articles/googlecalendar-service-authentication.rst?utm_source=chatgpt.com)
 
-gcloud services enable \
-  iam.googleapis.com \
-  iamcredentials.googleapis.com \
-  sts.googleapis.com \
-  cloudresourcemanager.googleapis.com \
-  compute.googleapis.com
-```
+1. Click the navigation menu.
+2. Select **APIs & Services**.
+3. Click **Library**.
+4. Search for **Identity and Access Management (IAM) API**.
+5. Open the API.
+6. Click **Enable**.
+7. Repeat the same process for the following APIs.
 
-### **Step 2: Create a service account**
+| API name                            | API identifier                        |
+| ----------------------------------- | ------------------------------------- |
+| IAM API                             | `iam.googleapis.com`                  |
+| IAM Service Account Credentials API | `iamcredentials.googleapis.com`       |
+| Security Token Service API          | `sts.googleapis.com`                  |
+| Cloud Resource Manager API          | `cloudresourcemanager.googleapis.com` |
+| Compute Engine API                  | `compute.googleapis.com`              |
 
-```bash
-gcloud iam service-accounts create github-terraform \
-  --display-name="GitHub Terraform Deployment"
-```
+
+
+## **Step 3: Create a service account**
+
+1. Open the navigation menu.
+2. Click **IAM & Admin**.
+3. Click **Service Accounts**.
+4. Click **Create service account**.
+5. Enter the following information.
+
+| Field                | Value                               |
+| -------------------- | ----------------------------------- |
+| Service account name | `github-terraform`                  |
+| Service account ID   | `github-terraform`                  |
+| Description          | GitHub Actions Terraform deployment |
+
+6. Click **Create and continue**.
+7. Skip the optional broad project permission assignment for now.
+8. Click **Continue**, if displayed.
+9. Click **Done**.
+
 
 Service account email:
 
 ```plaintext
-github-terraform@YOUR_PROJECT_ID.iam.gserviceaccount.com
+github-terraform@tagent-519207.iam.gserviceaccount.com
 ```
 
-### **Step 3: Create a Workload Identity Pool**
+## **Step 4: Create a Workload Identity Pool**
+1. **Create an identity pool**
 
-Console navigation:
+1. Open **IAM & Admin**.
+2. Click **Workload Identity Federation**.
+3. Click **Create pool**, or **Get started** if this is your first pool.
+4. Enter the following details.
 
-**IAM & Admin → Workload Identity Federation → Create Pool**
+| Field       | Value                              |
+| ----------- | ---------------------------------- |
+| Pool name   | `github-pool`                      |
+| Pool ID     | `github-pool`                      |
+| Description | GitHub Actions Identity Federation |
+| Enabled     | Yes                                |
 
+5\. Click **Continue**. 
+
+2. **Add a provider to pool**
+   
+1. Continue from the pool creation page.
+2. Under provider configuration, select **OpenID Connect (OIDC)**.
+3. Enter the following values.
+
+| Field         | Value                                         |
+| ------------- | --------------------------------------------- |
+| Provider type | OpenID Connect                                |
+| Provider name | `github-provider`                             |
+| Provider ID   | `github-provider`                             |
+| Issuer URL    | `https://token.actions.githubusercontent.com` |
+| Audience      | Default audience                              |
+
+4\. Click **Continue**.
+
+3. **Configure attribute mapping**
+
+
+Under **Configure provider attributes**, add the following mappings.
+
+| Google attribute                | OIDC expression                 |
+| ------------------------------- | ------------------------------- |
+| `google.subject`                | `assertion.sub`                 |
+| `attribute.repository`          | `assertion.repository`          |
+| `attribute.repository_id`       | `assertion.repository_id`       |
+| `attribute.repository_owner_id` | `assertion.repository_owner_id` |
+| `attribute.ref`                 | `assertion.ref`                 |
+
+Under **Attribute conditions**, enter:
+
+```plaintext
+assertion.repository_owner_id == 'OWNER_ID' &&
+assertion.repository_id == 'REPO_ID' &&
+assertion.ref == 'refs/heads/main'
+```
+
+Replace `OWNER_ID` and `REPO_ID` with the actual numeric GitHub IDs.
+- example : 
 ```bash
-gcloud iam workload-identity-pools create github-pool \
-  --location="global" \
-  --display-name="GitHub Actions Pool"
+assertion.repository_owner_id == '164642237' &&
+assertion.repository_id == '1<img width="337" height="87" alt="image" src="https://github.com/user-attachments/assets/eabf9b43-94b3-4af3-bebc-4cda496b7e3b" />
+517675625' &&
+assertion.ref == 'refs/heads/master'
 ```
 
-### **Step 4: Create an OIDC provider**
 
-```bash
-gcloud iam workload-identity-pools providers create-oidc github-provider \
-  --location="global" \
-  --workload-identity-pool="github-pool" \
-  --display-name="GitHub OIDC Provider" \
-  --issuer-uri="https://token.actions.githubusercontent.com" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref" \
-  --attribute-condition="assertion.repository_owner_id=='OWNER_ID' && assertion.repository_id=='REPO_ID' && assertion.ref=='refs/heads/main'"
+
+## **Step 5: Connect the service account to the identity pool**
+
+
+1. Go to **IAM & Admin → Workload Identity Federation**.
+2. Open `github-pool`.
+3. Click **Grant access**.
+4. Select **Grant access using Service Account impersonation**.
+5. Select the `github-terraform` service account.
+6. Select **Only identities matching the filter**.
+7. Configure the following values.
+
+| Field            | Value                             |
+| ---------------- | --------------------------------- |
+| Attribute name   | `repository_id`                   |
+| Attribute value  | Your numeric GitHub repository ID |
+| IAM role granted | Workload Identity User            |
+
+8. Click **Save**.
+9. Click **Dismiss**, if displayed.
+
+
+## **Step 5: Assign infrastructure permissions**
+
+### **Console method**
+
+
+1. Open **IAM & Admin → IAM**.
+2. Click **Grant access**.
+3. Under New principals, enter:
+
+```plaintext
+github-terraform@tagent-519207.iam.gserviceaccount.com
 ```
 
-Using numeric repository and owner IDs prevents relying solely on reusable repository names.&#x20;
+4. Click **Select a role**.
+5. Search for **Compute Network Admin**.
+6. Select the role.
+7. Click **Save**.
 
-[image](https://www.google.com/s2/favicons?domain=https://docs.cloud.google.com\&sz=32)
+Add additional roles only when required by your Terraform modules.
 
-Google Cloud Documentation
+| Infrastructure    | Example IAM role                 |
+| ----------------- | -------------------------------- |
+| VPC               | `roles/compute.networkAdmin`     |
+| Compute Engine    | `roles/compute.instanceAdmin.v1` |
+| GKE               | `roles/container.admin`          |
+| Cloud Storage     | `roles/storage.admin`            |
+| Cloud SQL         | `roles/cloudsql.admin`           |
+| Artifact Registry | `roles/artifactregistry.admin`   |
+| Secret Manager    | `roles/secretmanager.admin`      |
+| Firewall rules    | `roles/compute.securityAdmin`    |
+
+These are candidate predefined resource-management roles, not a recommendation to grant all of them automatically. Prefer scoped custom roles where practical.
 
 
+## **Step 7: Copy the Workload Identity Provider resource name**
 
-### **Step 5: Allow service account impersonation**
+### **Console method**
 
-```bash
-PROJECT_ID=$(gcloud config get-value project)
+1. Go to **IAM & Admin → Workload Identity Federation**.
+2. Open `github-pool`.
+3. Open `github-provider`.
+4. Locate the provider resource name, or access its configuration instructions.
 
-PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" \
-  --format="value(projectNumber)")
+Expected format:
 
-gcloud iam service-accounts add-iam-policy-binding \
-  "github-terraform@${PROJECT_ID}.iam.gserviceaccount.com" \
-  --role="roles/iam.workloadIdentityUser" \
-  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-pool/attribute.repository_id/REPO_ID"
+```plaintext
+projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github-pool/providers/github-provider
 ```
 
-### **Step 6: Assign infrastructure permissions**
-
-For example, to manage Compute Engine networking:
-
-```bash
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:github-terraform@${PROJECT_ID}.iam.gserviceaccount.com" \
-  --role="roles/compute.networkAdmin"
-```
-
-Add other narrowly scoped roles depending on the resources Terraform needs to create.
-
-### **Step 7: GitHub Actions authentication**
+## **Step 10: GitHub Actions authentication**
 
 ```yaml
 permissions:
@@ -239,82 +439,152 @@ steps:
     uses: google-github-actions/setup-gcloud@v3
 
   - name: Verify Authentication
-    run: gcloud auth list
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+    run: gcloud projects describe "$GCP_PROJECT_ID"
 ```
+--- 
 
-Official documentation: [GCP Workload Identity Federation setup](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines?utm_source=chatgpt.com)
+# **4. Azure — Federated Identity Credentials**
 
-## **7. Azure — Federated Identity Credentials**
 
-[Microsoft 365 للتعليم | Microsoft Education](https://images.openai.com/static-rsc-4/8_VSrI_XbP8jymhl4PPs4gLWXvu2uOKz5X4FErZ0OGGkWaMTbwsP02oMnz6pWF0tbrKG3izZk7RPqvt9HaPFL4JxRTruJ52LbD2SgOnFJh6qgqhp2q8aTVpMEsRAyvJKL3M4HbbiupyORoDZuhFgqurD86AKHsd-PzYwkjzpkLk?purpose=inline)
 
-Azure uses Microsoft Entra ID and Federated Identity Credentials.
+## **Step 1: Select your Azure subscription**
 
-GitHub Actions OIDC Token
+### **Console method**
 
-Microsoft Entra ID
+1. Open [Azure Portal](https://portal.azure.com/?utm_source=chatgpt.com).
+2. Search for **Subscriptions**.
+3. Click **Subscriptions**.
+4. Select your active subscription.
+5. Copy the Subscription ID.
 
-Federated Identity Credential
 
-Service Principal + Access Token
+## **Step 2: Create an App Registration**
 
-Azure RBAC Authorization
+1. In the Azure Portal search bar, search for **Microsoft Entra ID**.
+2. Open **Microsoft Entra ID**.
+3. Click **App registrations**.
+4. Click **New registration**.
+5. Enter the following details.
 
-Azure Infrastructure
+| Field                   | Value                                          |
+| ----------------------- | ---------------------------------------------- |
+| Name                    | `github-terraform`                             |
+| Supported account types | Accounts in this organizational directory only |
+| Redirect URI            | Leave empty                                    |
 
-### **Step 1: Create an app registration**
+6\. Click **Register**.
 
-Navigate to:
 
-**Azure Portal → Microsoft Entra ID → App registrations → New registration**
+## **Step 3: Copy Application and Tenant IDs**
 
-| Parameter        | Value              |
-| ---------------- | ------------------ |
-| Application name | `github-terraform` |
-| Account type     | Single tenant      |
-| Redirect URI     | Not required       |
 
-Using Azure CLI:
+1. Open **Microsoft Entra ID → App registrations**.
+2. Select `github-terraform`.
+3. Open **Overview**.
+4. Copy the following values.
 
-```bash
-az ad app create --display-name github-terraform
-```
+| Azure field             | GitHub variable         |
+| ----------------------- | ----------------------- |
+| Application (client) ID | `AZURE_CLIENT_ID`       |
+| Directory (tenant) ID   | `AZURE_TENANT_ID`       |
+| Subscription ID         | `AZURE_SUBSCRIPTION_ID` |
 
-### **Step 2: Create a service principal**
+The application Object ID is different from the service principal Object ID and the Application (client) ID.
 
-```bash
-az ad sp create --id YOUR_APPLICATION_CLIENT_ID
-```
+## **Step 4: Verify the service principal**
 
-### **Step 3: Configure federated credentials**
 
-Navigate to:
+1. Open **Microsoft Entra ID**.
+2. Click **Enterprise applications**.
+3. Click **All applications**.
+4. Search for `github-terraform`.
+5. Open the application.
+6. Copy its Object ID.
 
-**App registrations → github-terraform → Certificates & secrets → Federated credentials → Add credential**
+Registering an application through the portal normally creates its corresponding service principal automatically.
 
-| Parameter       | Value                                         |
+## **Step 5: Create Federated Identity Credentials**
+
+
+1. Open **Microsoft Entra ID**.
+2. Click **App registrations**.
+3. Select `github-terraform`.
+4. Click **Certificates & secrets**.
+5. Click the **Federated credentials** tab.
+6. Click **Add credential**.
+7. Select the GitHub Actions deployment scenario.
+8. Enter the following values.
+
+| Field           | Value                                         |
 | --------------- | --------------------------------------------- |
-| Issuer          | `https://token.actions.githubusercontent.com` |
-| Audience        | `api://AzureADTokenExchange`                  |
-| Repository      | Your GitHub repository                        |
+| Organization    | `arumullayaswanth`                            |
+| Repository      | `multi-cloud-infrastructure-oidc`             |
+| Entity type     | Branch                                        |
 | Branch          | `main`                                        |
 | Credential name | `github-main`                                 |
+| Issuer          | `https://token.actions.githubusercontent.com` |
+| Audience        | `api://AzureADTokenExchange`                  |
 
-Make sure the configured subject matches the actual GitHub OIDC subject.
+9. Verify the generated subject identifier.
+10. Click **Add**.
 
-### **Step 4: Assign Azure RBAC permissions**
 
-```bash
-az role assignment create \
-  --assignee-object-id SERVICE_PRINCIPAL_OBJECT_ID \
-  --assignee-principal-type ServicePrincipal \
-  --role "Contributor" \
-  --scope "/subscriptions/SUBSCRIPTION_ID/resourceGroups/RESOURCE_GROUP"
-```
 
-For production, replace Contributor with a narrower custom or built-in role where possible.
+## **Step 6: Create a Resource Group**
 
-### **Step 5: GitHub Actions authentication**
+
+1. Search for **Resource groups**.
+2. Click **Create**.
+3. Select your subscription.
+4. Enter the following information.
+
+| Field          | Value                  |
+| -------------- | ---------------------- |
+| Resource group | `tagent-production-rg` |
+| Region         | Central India          |
+
+5. Click **Review + create**.
+6. Click **Create**.
+
+## **Step 7: Assign Azure RBAC permissions**
+
+1. Navigate to **Resource groups**.
+2. Select `tagent-production-rg`.
+3. Click **Access control (IAM)**.
+4. Click **Add → Add role assignment**.
+5. Search for **Network Contributor**.
+6. Select the role.
+7. Click **Next**.
+
+
+8. Select **User, group, or service principal**.
+9. Click **Select members**.
+10. Search for `github-terraform`.
+11. Select the service principal.
+12. Click **Select**.
+13. Click **Review + assign**.
+14. Confirm the role assignment.
+
+
+
+### **Example infrastructure permissions**
+
+| Infrastructure     | Azure RBAC role                                |
+| ------------------ | ---------------------------------------------- |
+| Virtual network    | Network Contributor                            |
+| Virtual machine    | Virtual Machine Contributor                    |
+| AKS                | Azure Kubernetes Service Contributor Role      |
+| Storage accounts   | Storage Account Contributor                    |
+| Azure SQL          | SQL DB Contributor                             |
+| Container registry | Container Registry Contributor and Data Access |
+| Monitoring         | Monitoring Contributor                         |
+| Key Vault          | Key Vault Contributor                          |
+
+Management-plane permissions and data-plane permissions are different. For example, state access requires appropriate **Storage Blob Data** permissions, while reading Key Vault secrets requires separate data-plane authorization.
+
+## **Step 8: GitHub Actions authentication**
 
 ```yaml
 permissions:
@@ -336,13 +606,21 @@ steps:
     run: az account show
 ```
 
-Official documentation: [Azure OIDC configuration](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure?utm_source=chatgpt.com)
+# **5. GitHub — Configure Variables and Environments**
 
-## **8. GitHub repository variables comparison**
 
-Navigate to:
+## **Step 1: Add GitHub variables**
 
-**GitHub Repository → Settings → Secrets and variables → Actions → Variables**
+1. Open your GitHub repository.
+2. Click **Settings**.
+3. Expand **Secrets and variables**.
+4. Click **Actions**.
+5. Click the **Variables** tab.
+6. Click **New repository variable**.
+7. Enter the variable name and value.
+8. Click **Add variable**.
+
+For production, preferably configure these variables at the environment level.
 
 | Variable                | Cloud |
 | ----------------------- | ----- |
@@ -356,14 +634,54 @@ Navigate to:
 | `AZURE_TENANT_ID`       | Azure |
 | `AZURE_SUBSCRIPTION_ID` | Azure |
 
-These are configuration identifiers, not permanent authentication credentials.
+## **Step 2: Create protected GitHub environments**
 
-You do not need to create or store:
+1. Open your repository.
+2. Click **Settings**.
+3. Click **Environments**.
+4. Click **New environment**.
+5. Create the following environments.
 
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- GCP service account JSON private keys
-- `AZURE_CLIENT_SECRET`
+| AWS                    | GCP                    | Azure                    |
+| ---------------------- | ---------------------- | ------------------------ |
+| `aws-production-plan`  | `gcp-production-plan`  | `azure-production-plan`  |
+| `aws-production-apply` | `gcp-production-apply` | `azure-production-apply` |
+
+6. Configure deployment branch restrictions to allow only `main`.
+7. Configure required reviewers for the production apply environments, where supported by your GitHub plan.
+8. Prevent self-approval where supported.
+9. Add environment-specific variables.
+
+**Important:** If your workflow references a GitHub environment, the default OIDC subject is environment-based instead of branch-based.
+
+Example:
+
+```plaintext
+repo:OWNER/REPOSITORY:environment:aws-production-apply
+```
+
+Update the corresponding cloud trust policy accordingly, including immutable IDs where applicable.
+
+# **6. Final comparison**
+
+| Configuration step | AWS                   | GCP                        | Azure                 |
+| ------------------ | --------------------- | -------------------------- | --------------------- |
+| Step 1             | IAM Identity Provider | Enable APIs                | Select Subscription   |
+| Step 2             | IAM Role              | Service Account            | App Registration      |
+| Step 3             | Trust Policy          | Workload Identity Pool     | Service Principal     |
+| Step 4             | Subject and Audience  | Workload Identity Provider | Federated Credential  |
+| Step 5             | Trust Conditions      | Attribute Mapping          | Subject and Audience  |
+| Step 6             | IAM Policy            | Workload Identity User     | Azure RBAC            |
+| Step 7             | Role ARN              | Provider Resource Name     | Client and Tenant IDs |
+| Step 8             | GitHub Variables      | GitHub Variables           | GitHub Variables      |
+| Step 9             | Authentication Test   | Authentication Test        | Authentication Test   |
+
+## **Official references**
+
+- [AWS IAM OIDC Configuration](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html?utm_source=chatgpt.com)
+- [GCP Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines?utm_source=chatgpt.com)
+- [Azure Federated Identity Credentials](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust?utm_source=chatgpt.com)
+- [GitHub OIDC Reference](https://docs.github.com/en/actions/reference/security/oidc?utm_source=chatgpt.com)
 
 ## **9. Terraform remote backend comparison**
 
@@ -419,203 +737,3 @@ For Azure Terraform execution, configure the relevant `ARM_CLIENT_ID`, `ARM_TENA
 
 Create the backend storage before running the main Terraform deployment.
 
-## **10. Recommended GitHub repository**
-
-**Repository name**
-
-`multi-cloud-infrastructure-oidc`
-
-**Repository description**
-
-Secure multi-cloud infrastructure provisioning across AWS, Google Cloud and Microsoft Azure using Terraform, GitHub Actions, OIDC and short-lived cloud credentials.
-
-&#x20;Copy
-
-### **Repository folder structure**
-
-```plaintext
-multi-cloud-infrastructure-oidc/
-│
-├── README.md
-├── .gitignore
-│
-├── docs/
-│   ├── 01-introduction.md
-│   ├── 02-oidc-fundamentals.md
-│   ├── 03-multicloud-comparison.md
-│   ├── 04-aws-oidc-setup.md
-│   ├── 05-gcp-oidc-setup.md
-│   ├── 06-azure-oidc-setup.md
-│   ├── 07-terraform-remote-state.md
-│   ├── 08-github-actions-setup.md
-│   ├── 09-security-best-practices.md
-│   ├── 10-troubleshooting.md
-│   └── 11-cleanup.md
-│
-├── bootstrap/
-│   ├── aws/
-│   ├── gcp/
-│   └── azure/
-│
-├── infrastructure/
-│   ├── aws/
-│   │   ├── main.tf
-│   │   ├── providers.tf
-│   │   ├── variables.tf
-│   │   ├── backend.tf
-│   │   └── outputs.tf
-│   │
-│   ├── gcp/
-│   │   ├── main.tf
-│   │   ├── providers.tf
-│   │   ├── variables.tf
-│   │   ├── backend.tf
-│   │   └── outputs.tf
-│   │
-│   └── azure/
-│       ├── main.tf
-│       ├── providers.tf
-│       ├── variables.tf
-│       ├── backend.tf
-│       └── outputs.tf
-│
-├── .github/
-│   └── workflows/
-│       ├── aws-deploy.yml
-│       ├── gcp-deploy.yml
-│       ├── azure-deploy.yml
-│       └── multicloud-deploy.yml
-│
-└── architecture/
-    └── multicloud-architecture.png
-```
-
-I recommend keeping separate Terraform states and deployment identities for each cloud. If the Azure deployment fails, it should not prevent you from independently managing AWS or GCP.
-
-## **11. Complete project implementation roadmap**
-
-1
-
-Phase 1
-
-**OIDC fundamentals**
-
-JWT, issuer, audience, subject and token exchange
-
-2
-
-Phase 2
-
-**AWS authentication**
-
-IAM OIDC provider, IAM role and trust policy
-
-3
-
-Phase 3
-
-**GCP authentication**
-
-Workload Identity Pool, provider and service account
-
-4
-
-Phase 4
-
-**Azure authentication**
-
-Entra ID, service principal, federation and RBAC
-
-5
-
-Phase 5
-
-**Terraform remote state**
-
-S3, GCS and Azure Blob Storage
-
-6
-
-Phase 6
-
-**Multi-cloud networking**
-
-AWS VPC, GCP VPC and Azure VNet
-
-7
-
-Phase 7
-
-**Compute infrastructure**
-
-EC2, Compute Engine and Azure VM
-
-8
-
-Phase 8
-
-**Storage infrastructure**
-
-S3, Cloud Storage and Blob Storage
-
-9
-
-Phase 9
-
-**CI/CD pipelines**
-
-Individual and unified GitHub Actions workflows
-
-10
-
-Phase 10
-
-**Production security**
-
-Least privilege, branch protection and deployment approvals
-
-11
-
-Phase 11
-
-**Monitoring and troubleshooting**
-
-CloudWatch, Cloud Monitoring and Azure Monitor
-
-12
-
-Phase 12
-
-**Infrastructure cleanup**
-
-Controlled Terraform destroy and cost verification
-
-## **12. Important production considerations**
-
-GitHub introduced immutable OIDC subject formats for repositories created after July 15, 2026. Older repositories may still use the original name-based subject. Make sure your AWS and Azure trust configurations match your actual repository's subject format.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://docs.github.com\&sz=32)
-
-GitHub Docs
-
-
-
-Also, use protected deployment environments, separate development and production identities, restricted IAM permissions, encrypted remote state and manual approval for production deployments. Pin GitHub Actions to verified commit SHAs in production.
-
-The examples above are configuration templates, not infrastructure that has already been deployed or tested against your accounts. I have selected Terraform, separate cloud states and service-account-based GCP federation as the project defaults.
-
-## **13. GitHub documentation package**
-
-For your GitHub notes, I recommend creating a complete repository package containing:
-
-- Detailed step-by-step Markdown documentation.
-- AWS, GCP and Azure OIDC comparisons.
-- Console and CLI configuration instructions.
-- Complete Terraform infrastructure code.
-- GitHub Actions YAML workflows.
-- Architecture diagrams.
-- Security, troubleshooting and cleanup documentation.
-
-We can maintain this as a **zero-to-hero multi-cloud DevOps project**, rather than keeping everything inside a single README file.
-
-&#x20;Create complete GitHub project ZIP
