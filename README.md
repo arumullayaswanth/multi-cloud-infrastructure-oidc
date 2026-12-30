@@ -341,9 +341,8 @@ Replace `OWNER_ID` and `REPO_ID` with the actual numeric GitHub IDs.
 - example : 
 ```bash
 assertion.repository_owner_id == '164642237' &&
-assertion.repository_id == '1<img width="337" height="87" alt="image" src="https://github.com/user-attachments/assets/eabf9b43-94b3-4af3-bebc-4cda496b7e3b" />
-517675625' &&
-assertion.ref == 'refs/heads/master'
+assertion.repository_id == '1517675625' &&
+assertion.ref == 'refs/heads/main'
 ```
 
 
