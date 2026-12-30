@@ -1,9 +1,3 @@
-Yaswanth, you can build a **secure multi-cloud infrastructure deployment platform using GitHub Actions, Terraform and OIDC authentication** across AWS, Google Cloud and Microsoft Azure.
-
-Previously, you used GitHub Actions with AWS OIDC to deploy infrastructure without storing permanent AWS access keys. We can extend the same approach to GCP and Azure without storing cloud access keys or client secrets in GitHub.
-
-I'll use Terraform as the common Infrastructure as Code tool for all three cloud providers.
-
 # **Multi-Cloud Infrastructure Deployment Using GitHub Actions & OIDC**
 
 ## **1. Architecture overview**
@@ -39,38 +33,11 @@ However, each cloud provider has a different mechanism for establishing trust an
 | Virtual machine      | EC2             | Compute Engine      | Azure VM                   |
 | Kubernetes           | EKS             | GKE                 | AKS                        |
 | Object storage       | S3              | Cloud Storage       | Blob Storage               |
-| Managed database     | RDS             | Cloud SQL           | Azure SQL / Azure Database |
+| Managed database     | RDS store in sm            | Cloud SQL store in sm            | Azure SQL / Azure Database store in sm  |
 | Container registry   | ECR             | Artifact Registry   | ACR                        |
-| Serverless functions | Lambda          | Cloud Run functions | Azure Functions            |
 | Monitoring           | CloudWatch      | Cloud Monitoring    | Azure Monitor              |
 | Secret management    | Secrets Manager | Secret Manager      | Key Vault                  |
-| DNS                  | Route 53        | Cloud DNS           | Azure DNS                  |
 | Firewall             | Security Groups | VPC Firewall        | Network Security Groups    |
-
-## **4. How OIDC works internally**
-
-The authentication process is almost the same across all three clouds.
-
-Developer pushes code to GitHub
-
-GitHub Actions starts
-
-Requests OIDC JWT token
-
-Cloud validates token and trust conditions
-
-Cloud issues temporary credentials
-
-Terraform Plan and Apply
-
-Infrastructure deployed
-
-OIDC handles authentication, while IAM policies and RBAC handle authorization. Successfully authenticating does not automatically give GitHub permission to create infrastructure.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://docs.github.com\&sz=32)
-
-GitHub Docs+1
-
 
 
 ## **5. AWS — OIDC configuration**
