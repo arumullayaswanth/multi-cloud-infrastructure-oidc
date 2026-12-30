@@ -42,7 +42,6 @@ However, each cloud provider has a different mechanism for establishing trust an
 
 ## **5. AWS — OIDC configuration**
 
-[Amazon Web Services führen die AWS European Sovereign Cloud ein](https://images.openai.com/static-rsc-4/WWPi4IBKuMmJaLFfQ1ByC9_f_frNqb1bUYvptTIWQSQL342EVIMZiCulcs-NE_HUGYufOq_DtinBCW6_E08-6oGtQjjdEwA7Rh1rCPJKKcNNY-rcTRfq20Eg7MoVws7Mi1GDNdUiuWN40U5s7kToIEn8khPZiNH1PZ65jwP5BsI?purpose=inline)
 
 ### **Step 1: Create an identity provider**
 
