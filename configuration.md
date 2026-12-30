@@ -26,9 +26,6 @@ Replace the example values with your actual configuration wherever necessary.
 
 ### **Console method**
 
-[How to Configure GitHub Actions OIDC with AWS (Easy Tutorial)](https://images.openai.com/static-rsc-4/rQzmy7RI8DrVrCacsYi4YCpkXa_WWUNvflEMq4-3JNRqKglbM5xQFP2q3SlzWDNm3PSd0TkCBGOlfKN2xbnxgSwqeKnFyhou8su6ICExJXKByVfhkR7CWEO79U6s5T5EOb5AXoJrnWOwTUrwVVx-tWedpVlXn0P4K3z02Dwaw5A?purpose=inline)
-
-[devopscube.com](https://devopscube.com/github-actions-oidc-aws/?utm_source=chatgpt.com)
 
 1. Open the [AWS Management Console](https://console.aws.amazon.com/?utm_source=chatgpt.com).
 2. Search for **IAM**.
@@ -46,19 +43,6 @@ Replace the example values with your actual configuration wherever necessary.
 
 8\. Click **Add provider**.
 
-### **CLI method**
-
-```bash
-aws iam create-open-id-connect-provider \
-  --url https://token.actions.githubusercontent.com \
-  --client-id-list sts.amazonaws.com
-```
-
-Verify:
-
-```bash
-aws iam list-open-id-connect-providers
-```
 
 If you already created the GitHub OIDC provider in your AWS account, reuse it instead of creating another one.&#x20;
 
@@ -72,9 +56,6 @@ AWS Identity and Access Management+1
 
 ### **Console method**
 
-[AWS GitHub Actions OIDC: Secure Access Without Secrets](https://images.openai.com/static-rsc-4/WyoYdVVRcSgvXlZiiQCHzboILMmI6-XdVTUmMQSbMvX6craIniVubZjl28zZ9fdDbgHrs9PRTD5XtegSZMJoQMYr7OFMq938pUxs5NkwhoSnYxfBr3sCGtT0JXWcYoSbDRzl0hdxTRAe7E87AauYCgfA7g_j35Fhup5yKmyMC-E?purpose=inline)
-
-[kubeblogs.com](https://www.kubeblogs.com/secure_aws_resources_using_oidc/?utm_source=chatgpt.com)
 
 1. Open **IAM**.
 2. Click **Roles**.
@@ -143,24 +124,6 @@ The configured subject must match the actual GitHub token subject.&#x20;
 GitHub Docs
 
 
-
-### **CLI method**
-
-Save the above JSON as `trust-policy.json`.
-
-```bash
-aws iam create-role \
-  --role-name github-terraform \
-  --assume-role-policy-document file://trust-policy.json
-```
-
-To update an existing role:
-
-```bash
-aws iam update-assume-role-policy \
-  --role-name github-terraform \
-  --policy-document file://trust-policy.json
-```
 
 ## **Step 4: Assign permissions**
 
