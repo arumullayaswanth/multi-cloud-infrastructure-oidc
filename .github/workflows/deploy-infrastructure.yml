@@ -1,0 +1,129 @@
+name: Deploy multi-cloud infrastructure
+
+# Manual only. Nothing runs on push, pull request or a schedule.
+#
+#   apply   -> format check, validate, plan, then create or update.
+#   destroy -> format check, validate, destroy plan, then delete everything.
+#
+# One job. If "Required reviewers" is set on <cloud>-production-apply,
+# the job waits for approval before it starts, so approval happens before
+# the plan is shown.
+on:
+  workflow_dispatch:
+    inputs:
+      cloud:
+        description: Cloud provider
+        required: true
+        type: choice
+        options: [aws, gcp, azure]
+      operation:
+        description: Terraform operation
+        required: true
+        type: choice
+        options: [apply, destroy]
+      confirm:
+        description: For destroy only, type the cloud name again (aws, gcp or azure)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-${{ inputs.cloud }}-production
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    name: Terraform ${{ inputs.operation }} (${{ inputs.cloud }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.cloud }}-production-apply
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.cloud }}/environments/production
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_tenant_id: ${{ vars.AZURE_TENANT_ID }}
+      TF_VAR_deployer_object_id: ${{ vars.AZURE_OBJECT_ID }}
+      TF_VAR_admin_ssh_public_key: ${{ vars.AZURE_VM_SSH_PUBLIC_KEY }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: "true"
+      CLOUD: ${{ inputs.cloud }}
+      OPERATION: ${{ inputs.operation }}
+    steps:
+      - name: Check destroy confirmation
+        if: inputs.operation == 'destroy'
+        working-directory: .
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "$CLOUD" ]; then
+            echo "::error::To destroy, type '$CLOUD' in the confirm field. You typed '$CONFIRM'."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Authenticate to AWS with OIDC
+        if: inputs.cloud == 'aws'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Authenticate to GCP with OIDC
+        if: inputs.cloud == 'gcp'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Authenticate to Azure with OIDC
+        if: inputs.cloud == 'azure'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Initialize Terraform
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+          TF_STATE_KMS_KEY_ARN: ${{ vars.TF_STATE_KMS_KEY_ARN }}
+          STATE_REGION: ${{ vars.AWS_REGION }}
+        run: ../../../.github/scripts/terraform-init.sh
+
+      - name: Check Terraform formatting
+        working-directory: .
+        run: terraform fmt -check -recursive "$CLOUD"
+
+      - name: Validate Terraform
+        run: terraform validate
+
+      - name: Terraform plan
+        id: plan
+        run: ../../../.github/scripts/terraform-plan.sh
+
+      # One step for both operations. It runs whatever the saved plan contains.
+      #   apply   -> the plan step ran "terraform plan", so this creates or updates.
+      #   destroy -> the plan step ran "terraform plan -destroy", so this deletes.
+      # Applying a destroy plan is what "terraform destroy" does internally.
+      - name: Terraform ${{ inputs.operation }}
+        if: steps.plan.outputs.has_changes == 'true'
+        run: terraform apply -input=false tfplan
