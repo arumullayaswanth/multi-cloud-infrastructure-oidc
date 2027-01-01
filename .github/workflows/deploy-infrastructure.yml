@@ -1,4 +1,5 @@
-name: Deploy multi-cloud infrastructure
+name: Multi-Cloud Terraform Deploy
+run-name: ${{ inputs.cloud }} cloud infrastructure ${{ inputs.operation }}
 
 # Manual only. Nothing runs on push, pull request or a schedule.
 #

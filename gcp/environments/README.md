@@ -54,7 +54,7 @@ The state bucket name is not in the code. Set `TF_STATE_BUCKET` to the bucket na
 
 ## Deploy with GitHub Actions
 
-1. Open **Actions** > **Deploy multi-cloud infrastructure**.
+1. Open **Actions** > **Multi-Cloud Terraform Deploy**.
 2. Click **Run workflow**.
 3. Choose cloud `gcp` and operation `plan`.
 4. Review the plan output.

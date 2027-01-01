@@ -59,7 +59,7 @@ eks_endpoint_cidrs = ["203.0.113.10/32"]
 
 ## Deploy with GitHub Actions
 
-1. Open **Actions** > **Deploy multi-cloud infrastructure**.
+1. Open **Actions** > **Multi-Cloud Terraform Deploy**.
 2. Click **Run workflow**.
 3. Choose cloud `aws` and operation `plan`.
 4. Review the plan output.

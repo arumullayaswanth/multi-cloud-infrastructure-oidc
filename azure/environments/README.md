@@ -54,7 +54,7 @@ The state storage names are not in the code. Set `TF_STATE_RESOURCE_GROUP` and `
 
 ## Deploy with GitHub Actions
 
-1. Open **Actions** > **Deploy multi-cloud infrastructure**.
+1. Open **Actions** > **Multi-Cloud Terraform Deploy**.
 2. Click **Run workflow**.
 3. Choose cloud `azure` and operation `plan`.
 4. Review the plan output.

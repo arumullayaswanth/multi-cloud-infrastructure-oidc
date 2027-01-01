@@ -359,7 +359,7 @@ Configure required reviewers for production apply environments.
 After bootstrap and GitHub configuration:
 
 1. Open the repository's **Actions** page.
-2. Select **Deploy multi-cloud infrastructure**.
+2. Select **Multi-Cloud Terraform Deploy**.
 3. Click **Run workflow**.
 4. Choose `aws`, `gcp`, or `azure`.
 5. Run `plan` first.
