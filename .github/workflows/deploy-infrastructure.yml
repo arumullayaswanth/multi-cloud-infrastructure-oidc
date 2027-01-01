@@ -5,24 +5,25 @@ name: Deploy multi-cloud infrastructure
 #   apply   -> format check, validate, plan, then create or update.
 #   destroy -> format check, validate, destroy plan, then delete everything.
 #
-# One job. If "Required reviewers" is set on <cloud>-production-apply,
-# the job waits for approval before it starts, so approval happens before
+# Choose cloud "all" to run aws, gcp and azure together, one job per cloud.
+# If "Required reviewers" is set on <cloud>-production-apply,
+# each job waits for approval before it starts, so approval happens before
 # the plan is shown.
 on:
   workflow_dispatch:
     inputs:
       cloud:
-        description: Cloud provider
+        description: Cloud provider (all runs aws, gcp and azure)
         required: true
         type: choice
-        options: [aws, gcp, azure]
+        options: [aws, gcp, azure, all]
       operation:
         description: Terraform operation
         required: true
         type: choice
         options: [apply, destroy]
       confirm:
-        description: For destroy only, type the cloud name again (aws, gcp or azure)
+        description: For destroy only, type the cloud name again (aws, gcp, azure or all)
         required: false
         type: string
         default: ""
@@ -31,19 +32,23 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: terraform-${{ inputs.cloud }}-production
-  cancel-in-progress: false
-
 jobs:
   terraform:
-    name: Terraform ${{ inputs.operation }} (${{ inputs.cloud }})
+    name: Terraform ${{ inputs.operation }} (${{ matrix.cloud }})
     runs-on: ubuntu-latest
-    environment: ${{ inputs.cloud }}-production-apply
+    # "all" expands to three jobs. One failure does not cancel the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        cloud: ${{ fromJSON(inputs.cloud == 'all' && '["aws","gcp","azure"]' || format('["{0}"]', inputs.cloud)) }}
+    concurrency:
+      group: terraform-${{ matrix.cloud }}-production
+      cancel-in-progress: false
+    environment: ${{ matrix.cloud }}-production-apply
     defaults:
       run:
         shell: bash
-        working-directory: ${{ inputs.cloud }}/environments/production
+        working-directory: ${{ matrix.cloud }}/environments/production
     env:
       TF_IN_AUTOMATION: "true"
       TF_INPUT: "false"
@@ -54,7 +59,7 @@ jobs:
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       ARM_USE_OIDC: "true"
-      CLOUD: ${{ inputs.cloud }}
+      CLOUD: ${{ matrix.cloud }}
       OPERATION: ${{ inputs.operation }}
     steps:
       # Stop a destroy unless you typed the cloud name again.
@@ -63,9 +68,10 @@ jobs:
         working-directory: .
         env:
           CONFIRM: ${{ inputs.confirm }}
+          SELECTED: ${{ inputs.cloud }}
         run: |
-          if [ "$CONFIRM" != "$CLOUD" ]; then
-            echo "::error::To destroy, type '$CLOUD' in the confirm field. You typed '$CONFIRM'."
+          if [ "$CONFIRM" != "$SELECTED" ]; then
+            echo "::error::To destroy, type '$SELECTED' in the confirm field. You typed '$CONFIRM'."
             exit 1
           fi
 
@@ -82,7 +88,7 @@ jobs:
 
       # Sign in to AWS without stored keys (OIDC).
       - name: Authenticate to AWS with OIDC
-        if: inputs.cloud == 'aws'
+        if: matrix.cloud == 'aws'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -90,7 +96,7 @@ jobs:
 
       # Sign in to GCP without stored keys (OIDC).
       - name: Authenticate to GCP with OIDC
-        if: inputs.cloud == 'gcp'
+        if: matrix.cloud == 'gcp'
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
@@ -98,7 +104,7 @@ jobs:
 
       # Sign in to Azure without stored passwords (OIDC).
       - name: Authenticate to Azure with OIDC
-        if: inputs.cloud == 'azure'
+        if: matrix.cloud == 'azure'
         uses: azure/login@v2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
