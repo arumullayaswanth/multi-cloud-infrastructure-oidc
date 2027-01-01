@@ -114,11 +114,12 @@ jobs:
       # Connect Terraform to the remote state storage.
       - name: Initialize Terraform
         env:
-          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
-          TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
-          TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
-          TF_STATE_KMS_KEY_ARN: ${{ vars.TF_STATE_KMS_KEY_ARN }}
-          STATE_REGION: ${{ vars.AWS_REGION }}
+          AWS_TF_STATE_BUCKET: ${{ vars.AWS_TF_STATE_BUCKET }}
+          GCP_TF_STATE_BUCKET: ${{ vars.GCP_TF_STATE_BUCKET }}
+          AZURE_TF_STATE_RESOURCE_GROUP: ${{ vars.AZURE_TF_STATE_RESOURCE_GROUP }}
+          AZURE_TF_STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_TF_STATE_STORAGE_ACCOUNT }}
+          AWS_TF_STATE_KMS_KEY_ARN: ${{ vars.AWS_TF_STATE_KMS_KEY_ARN }}
+          AWS_STATE_REGION: ${{ vars.AWS_REGION }}
         run: ../../../.github/scripts/terraform-init.sh
 
       # Fail if any Terraform file is not formatted.

@@ -19,11 +19,11 @@ output "azure_object_id" {
 }
 
 output "state_resource_group_name" {
-  description = "Set as TF_STATE_RESOURCE_GROUP in the Azure GitHub environments."
+  description = "Set as AZURE_TF_STATE_RESOURCE_GROUP in the Azure GitHub environments."
   value       = azurerm_resource_group.state.name
 }
 
 output "state_storage_account_name" {
-  description = "Set as TF_STATE_STORAGE_ACCOUNT in the Azure GitHub environments."
+  description = "Set as AZURE_TF_STATE_STORAGE_ACCOUNT in the Azure GitHub environments."
   value       = azurerm_storage_account.terraform_state.name
 }

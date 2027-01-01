@@ -5,31 +5,31 @@ set -euo pipefail
 
 case "$CLOUD" in
   aws)
-    : "${TF_STATE_BUCKET:?Set the TF_STATE_BUCKET GitHub variable}"
+    : "${AWS_TF_STATE_BUCKET:?Set the AWS_TF_STATE_BUCKET GitHub variable}"
     args=(
-      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="bucket=${AWS_TF_STATE_BUCKET}"
       -backend-config="key=production/terraform.tfstate"
-      -backend-config="region=${STATE_REGION}"
+      -backend-config="region=${AWS_STATE_REGION}"
       -backend-config="use_lockfile=true"
       -backend-config="encrypt=true"
     )
-    if [ -n "${TF_STATE_KMS_KEY_ARN:-}" ]; then
-      args+=(-backend-config="kms_key_id=${TF_STATE_KMS_KEY_ARN}")
+    if [ -n "${AWS_TF_STATE_KMS_KEY_ARN:-}" ]; then
+      args+=(-backend-config="kms_key_id=${AWS_TF_STATE_KMS_KEY_ARN}")
     fi
     ;;
   gcp)
-    : "${TF_STATE_BUCKET:?Set the TF_STATE_BUCKET GitHub variable}"
+    : "${GCP_TF_STATE_BUCKET:?Set the GCP_TF_STATE_BUCKET GitHub variable}"
     args=(
-      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="bucket=${GCP_TF_STATE_BUCKET}"
       -backend-config="prefix=production/terraform"
     )
     ;;
   azure)
-    : "${TF_STATE_RESOURCE_GROUP:?Set the TF_STATE_RESOURCE_GROUP GitHub variable}"
-    : "${TF_STATE_STORAGE_ACCOUNT:?Set the TF_STATE_STORAGE_ACCOUNT GitHub variable}"
+    : "${AZURE_TF_STATE_RESOURCE_GROUP:?Set the AZURE_TF_STATE_RESOURCE_GROUP GitHub variable}"
+    : "${AZURE_TF_STATE_STORAGE_ACCOUNT:?Set the AZURE_TF_STATE_STORAGE_ACCOUNT GitHub variable}"
     args=(
-      -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}"
-      -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}"
+      -backend-config="resource_group_name=${AZURE_TF_STATE_RESOURCE_GROUP}"
+      -backend-config="storage_account_name=${AZURE_TF_STATE_STORAGE_ACCOUNT}"
       -backend-config="container_name=tfstate"
       -backend-config="key=production.terraform.tfstate"
       -backend-config="use_oidc=true"

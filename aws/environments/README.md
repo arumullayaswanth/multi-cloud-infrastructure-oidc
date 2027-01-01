@@ -34,10 +34,10 @@ Complete the one-time setup first (see `bootstrap/README.md`). You need:
 - A GitHub OIDC provider and IAM role
 - An S3 bucket for Terraform state
 - These GitHub variables on `aws-production-plan` and `aws-production-apply`:
-  `AWS_ROLE_ARN`, `AWS_REGION`, `TF_STATE_BUCKET`
-- Optional: `TF_STATE_KMS_KEY_ARN`, if the state bucket uses a customer-managed KMS key (the bootstrap bucket does)
+  `AWS_ROLE_ARN`, `AWS_REGION`, `AWS_TF_STATE_BUCKET`
+- Optional: `AWS_TF_STATE_KMS_KEY_ARN`, if the state bucket uses a customer-managed KMS key (the bootstrap bucket does)
 
-The state bucket name is not in the code. Set `TF_STATE_BUCKET` to the bucket name only. The workflow passes it to `terraform init` with key `production/terraform.tfstate`, region `AWS_REGION`, S3 lockfile locking, and encryption.
+The state bucket name is not in the code. Set `AWS_TF_STATE_BUCKET` to the bucket name only. The workflow passes it to `terraform init` with key `production/terraform.tfstate`, region `AWS_REGION`, S3 lockfile locking, and encryption.
 
 ## Inputs
 

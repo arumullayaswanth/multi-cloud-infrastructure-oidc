@@ -186,7 +186,7 @@ Open each environment, click **Add environment variable**, and add the values be
 | `GCP_PROJECT_ID` | `tagent-519207` |
 | `GCP_WIF_PROVIDER` | `projects/243790639903/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
 | `GCP_SERVICE_ACCOUNT` | `github-terraform@tagent-519207.iam.gserviceaccount.com` |
-| `TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
+| `GCP_TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
 
 ### AWS: `aws-production-plan` and `aws-production-apply`
 
@@ -194,8 +194,8 @@ Open each environment, click **Add environment variable**, and add the values be
 |---|---|
 | `AWS_ROLE_ARN` | `arn:aws:iam::713939171080:role/github-terraform` |
 | `AWS_REGION` | `us-east-1` |
-| `TF_STATE_BUCKET` | `multicloud-terraform-state-713939171080-us-east-1` |
-| `TF_STATE_KMS_KEY_ARN` | `arn:aws:kms:us-east-1:713939171080:key/c6791cd2-7788-4fa7-a925-61be400d4ddb` |
+| `AWS_TF_STATE_BUCKET` | `multicloud-terraform-state-713939171080-us-east-1` |
+| `AWS_TF_STATE_KMS_KEY_ARN` | `arn:aws:kms:us-east-1:713939171080:key/c6791cd2-7788-4fa7-a925-61be400d4ddb` |
 
 ### Azure: `azure-production-plan` and `azure-production-apply`
 
@@ -204,8 +204,8 @@ Open each environment, click **Add environment variable**, and add the values be
 | `AZURE_CLIENT_ID` | `bd1c8df9-1e2a-427b-a7e9-cd4260dc0523` |
 | `AZURE_TENANT_ID` | `706076b1-c6b4-4df3-88c5-a5b65bc7818a` |
 | `AZURE_SUBSCRIPTION_ID` | `9e678ea6-2b05-4aa6-9d08-949ba1ed5e23` |
-| `TF_STATE_RESOURCE_GROUP` | `terraform-state-rg` |
-| `TF_STATE_STORAGE_ACCOUNT` | `mctfstateigfy64if` |
+| `AZURE_TF_STATE_RESOURCE_GROUP` | `terraform-state-rg` |
+| `AZURE_TF_STATE_STORAGE_ACCOUNT` | `mctfstateigfy64if` |
 
 
 ## Step 5: Protect the bootstrap state

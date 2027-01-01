@@ -35,9 +35,9 @@ Complete the one-time setup first (see `bootstrap/README.md`). You need:
 - An Entra application with GitHub federated credentials
 - A storage account and `tfstate` container for Terraform state
 - These GitHub variables on `azure-production-plan` and `azure-production-apply`:
-  `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`
+  `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_TF_STATE_RESOURCE_GROUP`, `AZURE_TF_STATE_STORAGE_ACCOUNT`
 
-The state storage names are not in the code. Set `TF_STATE_RESOURCE_GROUP` and `TF_STATE_STORAGE_ACCOUNT` to the names only. The workflow passes them to `terraform init` with container `tfstate`, key `production.terraform.tfstate`, and OIDC authentication.
+The state storage names are not in the code. Set `AZURE_TF_STATE_RESOURCE_GROUP` and `AZURE_TF_STATE_STORAGE_ACCOUNT` to the names only. The workflow passes them to `terraform init` with container `tfstate`, key `production.terraform.tfstate`, and OIDC authentication.
 
 ## Inputs
 

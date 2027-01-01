@@ -477,7 +477,7 @@ steps:
 | `GCP_PROJECT_ID` | `tagent-519207` |
 | `GCP_WIF_PROVIDER` | `projects/243790639903/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
 | `GCP_SERVICE_ACCOUNT` | `github-terraform@tagent-519207.iam.gserviceaccount.com` |
-| `TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
+| `GCP_TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
 
 Add all four to both `gcp-production-plan` and `gcp-production-apply`.
 
@@ -663,8 +663,8 @@ steps:
 | `AZURE_CLIENT_ID` | Entra ID → App registrations → `github-terraform` → **Application (client) ID** |
 | `AZURE_TENANT_ID` | Same page → **Directory (tenant) ID** |
 | `AZURE_SUBSCRIPTION_ID` | Subscriptions → **Subscription ID** |
-| `TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
-| `TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |
+| `AZURE_TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
+| `AZURE_TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |
 
 
 # **5. GitHub â€” Configure Variables and Environments**
@@ -696,10 +696,11 @@ For production, preferably configure these variables at the environment level.
 | `AZURE_CLIENT_ID`       | Azure |
 | `AZURE_TENANT_ID`       | Azure |
 | `AZURE_SUBSCRIPTION_ID` | Azure |
-| `TF_STATE_BUCKET`       | AWS, GCP |
-| `TF_STATE_KMS_KEY_ARN`  | AWS (optional) |
-| `TF_STATE_RESOURCE_GROUP` | Azure |
-| `TF_STATE_STORAGE_ACCOUNT` | Azure |
+| `AWS_TF_STATE_BUCKET`   | AWS |
+| `GCP_TF_STATE_BUCKET`   | GCP |
+| `AWS_TF_STATE_KMS_KEY_ARN`  | AWS (optional) |
+| `AZURE_TF_STATE_RESOURCE_GROUP` | Azure |
+| `AZURE_TF_STATE_STORAGE_ACCOUNT` | Azure |
 
 ## **Step 2: Create protected GitHub environments**
 
@@ -729,7 +730,7 @@ repo:OWNER/REPOSITORY:environment:aws-production-apply
 
 Update the corresponding cloud trust policy accordingly, including immutable IDs where applicable.
 
-Terraform state storage names are not hardcoded. Set them as GitHub variables and the workflow passes them to `terraform init`. AWS and GCP use `TF_STATE_BUCKET`. AWS can also use `TF_STATE_KMS_KEY_ARN` when the bucket uses a customer-managed KMS key. Azure uses `TF_STATE_RESOURCE_GROUP` and `TF_STATE_STORAGE_ACCOUNT`. The workflow maps the Azure OIDC values to the `ARM_*` variables used by Terraform.
+Terraform state storage names are not hardcoded. Set them as GitHub variables and the workflow passes them to `terraform init`. AWS uses `AWS_TF_STATE_BUCKET` and GCP uses `GCP_TF_STATE_BUCKET`. AWS can also use `AWS_TF_STATE_KMS_KEY_ARN` when the bucket uses a customer-managed KMS key. Azure uses `AZURE_TF_STATE_RESOURCE_GROUP` and `AZURE_TF_STATE_STORAGE_ACCOUNT`. The workflow maps the Azure OIDC values to the `ARM_*` variables used by Terraform.
 
 ## **Step 3: Terraform project layout**
 

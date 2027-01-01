@@ -6,8 +6,8 @@ Add these variables to both environments for each cloud: `<cloud>-production-pla
 |---|---|
 | `AWS_ROLE_ARN` | IAM → Roles → `github-terraform` → **ARN** |
 | `AWS_REGION` | Region of your state bucket, for example `us-east-1` |
-| `TF_STATE_BUCKET` | S3 → Buckets → bucket **name** only |
-| `TF_STATE_KMS_KEY_ARN` | Optional. KMS → Customer managed keys → **ARN**. Leave it unset if the bucket uses default S3 encryption. |
+| `AWS_TF_STATE_BUCKET` | S3 → Buckets → bucket **name** only |
+| `AWS_TF_STATE_KMS_KEY_ARN` | Optional. KMS → Customer managed keys → **ARN**. Leave it unset if the bucket uses default S3 encryption. |
 
 ## GCP
 
@@ -18,7 +18,7 @@ Add these variables to both environments for each cloud: `<cloud>-production-pla
 | `GCP_PROJECT_ID` | `tagent-519207` |
 | `GCP_WIF_PROVIDER` | `projects/243790639903/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
 | `GCP_SERVICE_ACCOUNT` | `github-terraform@tagent-519207.iam.gserviceaccount.com` |
-| `TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
+| `GCP_TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
 
 Add all four to both `gcp-production-plan` and `gcp-production-apply`.
 
@@ -47,7 +47,7 @@ Add all four to both `gcp-production-plan` and `gcp-production-apply`.
 1. Go to **IAM & Admin** → **Service Accounts**.
 2. Copy the **email** of `github-terraform`.
 
-**`TF_STATE_BUCKET`**
+**`GCP_TF_STATE_BUCKET`**
 1. Go to **Cloud Storage** → **Buckets**.
 2. Copy the bucket **name**.
 
@@ -60,5 +60,5 @@ Add all four to both `gcp-production-plan` and `gcp-production-apply`.
 | `AZURE_CLIENT_ID` | Entra ID → App registrations → `github-terraform` → **Application (client) ID** |
 | `AZURE_TENANT_ID` | Same page → **Directory (tenant) ID** |
 | `AZURE_SUBSCRIPTION_ID` | Subscriptions → **Subscription ID** |
-| `TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
-| `TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |
+| `AZURE_TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
+| `AZURE_TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |

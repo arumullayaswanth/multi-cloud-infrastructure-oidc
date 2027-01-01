@@ -19,6 +19,6 @@ output "gcp_service_account" {
 }
 
 output "state_bucket_name" {
-  description = "Set as TF_STATE_BUCKET in the GCP GitHub environments."
+  description = "Set as GCP_TF_STATE_BUCKET in the GCP GitHub environments."
   value       = google_storage_bucket.terraform_state.name
 }

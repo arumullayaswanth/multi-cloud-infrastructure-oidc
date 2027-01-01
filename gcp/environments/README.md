@@ -36,9 +36,9 @@ Complete the one-time setup first (see `bootstrap/README.md`). You need:
 - A Workload Identity provider and service account for GitHub
 - A GCS bucket for Terraform state
 - These GitHub variables on `gcp-production-plan` and `gcp-production-apply`:
-  `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `TF_STATE_BUCKET`
+  `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GCP_TF_STATE_BUCKET`
 
-The state bucket name is not in the code. Set `TF_STATE_BUCKET` to the bucket name only, for example `multicloud-terraform-state-123456789012`. The workflow passes it to `terraform init` and stores state under the `production/terraform` prefix.
+The state bucket name is not in the code. Set `GCP_TF_STATE_BUCKET` to the bucket name only, for example `multicloud-terraform-state-123456789012`. The workflow passes it to `terraform init` and stores state under the `production/terraform` prefix.
 
 ## Inputs
 

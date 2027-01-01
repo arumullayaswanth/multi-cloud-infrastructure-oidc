@@ -9,11 +9,11 @@ output "aws_region" {
 }
 
 output "state_bucket_name" {
-  description = "Set as TF_STATE_BUCKET in the AWS GitHub environments."
+  description = "Set as AWS_TF_STATE_BUCKET in the AWS GitHub environments."
   value       = aws_s3_bucket.terraform_state.id
 }
 
 output "state_kms_key_arn" {
-  description = "Set as TF_STATE_KMS_KEY_ARN in the AWS GitHub environments."
+  description = "Set as AWS_TF_STATE_KMS_KEY_ARN in the AWS GitHub environments."
   value       = aws_kms_key.terraform_state.arn
 }

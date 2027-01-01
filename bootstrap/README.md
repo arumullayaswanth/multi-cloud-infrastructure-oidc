@@ -122,9 +122,10 @@ GCP_SERVICE_ACCOUNT
 AZURE_CLIENT_ID
 AZURE_TENANT_ID
 AZURE_SUBSCRIPTION_ID
-TF_STATE_BUCKET
-TF_STATE_RESOURCE_GROUP
-TF_STATE_STORAGE_ACCOUNT
+AWS_TF_STATE_BUCKET
+GCP_TF_STATE_BUCKET
+AZURE_TF_STATE_RESOURCE_GROUP
+AZURE_TF_STATE_STORAGE_ACCOUNT
 ```
 
 ### Step 3: Infrastructure deployment
@@ -247,8 +248,8 @@ AWS outputs are used as these GitHub variables:
 |---|---|
 | `aws_role_arn` | `AWS_ROLE_ARN` |
 | `aws_region` | `AWS_REGION` |
-| `state_bucket_name` | `TF_STATE_BUCKET` |
-| `state_kms_key_arn` | `TF_STATE_KMS_KEY_ARN` |
+| `state_bucket_name` | `AWS_TF_STATE_BUCKET` |
+| `state_kms_key_arn` | `AWS_TF_STATE_KMS_KEY_ARN` |
 
 ## Run GCP bootstrap
 
@@ -287,7 +288,7 @@ GCP outputs are used as these GitHub variables:
 | `gcp_project_number` | `GCP_PROJECT_NUMBER` |
 | `gcp_wif_provider` | `GCP_WIF_PROVIDER` |
 | `gcp_service_account` | `GCP_SERVICE_ACCOUNT` |
-| `state_bucket_name` | `TF_STATE_BUCKET` |
+| `state_bucket_name` | `GCP_TF_STATE_BUCKET` |
 
 ## Run Azure bootstrap
 
@@ -324,8 +325,8 @@ Azure outputs are used as these GitHub variables:
 | `azure_client_id` | `AZURE_CLIENT_ID` |
 | `azure_tenant_id` | `AZURE_TENANT_ID` |
 | `azure_subscription_id` | `AZURE_SUBSCRIPTION_ID` |
-| `state_resource_group_name` | `TF_STATE_RESOURCE_GROUP` |
-| `state_storage_account_name` | `TF_STATE_STORAGE_ACCOUNT` |
+| `state_resource_group_name` | `AZURE_TF_STATE_RESOURCE_GROUP` |
+| `state_storage_account_name` | `AZURE_TF_STATE_STORAGE_ACCOUNT` |
 
 
 ## GitHub environments
