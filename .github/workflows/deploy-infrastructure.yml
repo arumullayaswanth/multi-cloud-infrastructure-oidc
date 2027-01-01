@@ -57,6 +57,7 @@ jobs:
       CLOUD: ${{ inputs.cloud }}
       OPERATION: ${{ inputs.operation }}
     steps:
+      # Stop a destroy unless you typed the cloud name again.
       - name: Check destroy confirmation
         if: inputs.operation == 'destroy'
         working-directory: .
@@ -68,15 +69,18 @@ jobs:
             exit 1
           fi
 
+      # Download the repository code onto the runner.
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Install the Terraform version used by this project.
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.9.8
           terraform_wrapper: false
 
+      # Sign in to AWS without stored keys (OIDC).
       - name: Authenticate to AWS with OIDC
         if: inputs.cloud == 'aws'
         uses: aws-actions/configure-aws-credentials@v4
@@ -84,6 +88,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
+      # Sign in to GCP without stored keys (OIDC).
       - name: Authenticate to GCP with OIDC
         if: inputs.cloud == 'gcp'
         uses: google-github-actions/auth@v3
@@ -91,6 +96,7 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
+      # Sign in to Azure without stored passwords (OIDC).
       - name: Authenticate to Azure with OIDC
         if: inputs.cloud == 'azure'
         uses: azure/login@v2
@@ -99,6 +105,7 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # Connect Terraform to the remote state storage.
       - name: Initialize Terraform
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -108,13 +115,16 @@ jobs:
           STATE_REGION: ${{ vars.AWS_REGION }}
         run: ../../../.github/scripts/terraform-init.sh
 
+      # Fail if any Terraform file is not formatted.
       - name: Check Terraform formatting
         working-directory: .
         run: terraform fmt -check -recursive "$CLOUD"
 
+      # Check that the Terraform code is valid.
       - name: Validate Terraform
         run: terraform validate
 
+      # Preview the changes and save them to a plan file.
       - name: Terraform plan
         id: plan
         run: ../../../.github/scripts/terraform-plan.sh
