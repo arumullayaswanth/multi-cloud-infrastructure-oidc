@@ -10,9 +10,9 @@ variable "admin_username" {
   type    = string
   default = "azureuser"
 }
-variable "admin_ssh_public_key" {
+variable "admin_password" {
   type        = string
-  description = "OpenSSH public key for the VM administrator."
+  description = "Administrator password for the VM."
   sensitive   = true
 }
 variable "tags" {

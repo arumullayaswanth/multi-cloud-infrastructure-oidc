@@ -328,7 +328,6 @@ Azure outputs are used as these GitHub variables:
 | `state_resource_group_name` | `TF_STATE_RESOURCE_GROUP` |
 | `state_storage_account_name` | `TF_STATE_STORAGE_ACCOUNT` |
 
-The main Azure deployment also needs `AZURE_VM_SSH_PUBLIC_KEY`.
 
 ## GitHub environments
 

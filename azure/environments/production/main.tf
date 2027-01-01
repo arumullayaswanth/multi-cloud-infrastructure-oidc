@@ -60,14 +60,14 @@ module "acr" {
   tags                = local.tags
 }
 module "vm" {
-  source               = "../../modules/virtual-machine"
-  name                 = "${local.name}-vm"
-  location             = var.location
-  resource_group_name  = azurerm_resource_group.this.name
-  subnet_id            = module.vnet.compute_subnet_id
-  size                 = var.vm_size
-  admin_ssh_public_key = var.admin_ssh_public_key
-  tags                 = local.tags
+  source              = "../../modules/virtual-machine"
+  name                = "${local.name}-vm"
+  location            = var.location
+  resource_group_name = azurerm_resource_group.this.name
+  subnet_id           = module.vnet.compute_subnet_id
+  size                = var.vm_size
+  admin_password      = var.admin_password
+  tags                = local.tags
 }
 module "aks" {
   source              = "../../modules/aks"

@@ -18,9 +18,10 @@ variable "deployer_object_id" {
   type        = string
 }
 
-variable "admin_ssh_public_key" {
-  description = "OpenSSH public key for the VM. The workflow passes AZURE_VM_SSH_PUBLIC_KEY."
+variable "admin_password" {
+  description = "Administrator password for the VM."
   type        = string
+  default     = "VmPassword@2025"
   sensitive   = true
 }
 

@@ -660,7 +660,6 @@ For production, preferably configure these variables at the environment level.
 | `AZURE_TENANT_ID`       | Azure |
 | `AZURE_SUBSCRIPTION_ID` | Azure |
 | `AZURE_OBJECT_ID`       | Azure |
-| `AZURE_VM_SSH_PUBLIC_KEY` | Azure |
 | `TF_STATE_BUCKET`       | AWS, GCP |
 | `TF_STATE_KMS_KEY_ARN`  | AWS (optional) |
 | `TF_STATE_RESOURCE_GROUP` | Azure |
@@ -694,7 +693,7 @@ repo:OWNER/REPOSITORY:environment:aws-production-apply
 
 Update the corresponding cloud trust policy accordingly, including immutable IDs where applicable.
 
-Terraform state storage names are not hardcoded. Set them as GitHub variables and the workflow passes them to `terraform init`. AWS and GCP use `TF_STATE_BUCKET`. AWS can also use `TF_STATE_KMS_KEY_ARN` when the bucket uses a customer-managed KMS key. Azure uses `TF_STATE_RESOURCE_GROUP` and `TF_STATE_STORAGE_ACCOUNT`. Azure also requires `AZURE_VM_SSH_PUBLIC_KEY` in OpenSSH public-key format. The workflow maps the Azure OIDC values to the `ARM_*` variables used by Terraform.
+Terraform state storage names are not hardcoded. Set them as GitHub variables and the workflow passes them to `terraform init`. AWS and GCP use `TF_STATE_BUCKET`. AWS can also use `TF_STATE_KMS_KEY_ARN` when the bucket uses a customer-managed KMS key. Azure uses `TF_STATE_RESOURCE_GROUP` and `TF_STATE_STORAGE_ACCOUNT`. The workflow maps the Azure OIDC values to the `ARM_*` variables used by Terraform.
 
 ## **Step 3: Terraform project layout**
 

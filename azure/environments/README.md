@@ -20,7 +20,7 @@ Reusable building blocks live in `azure/modules/`.
 | Resource group | `multicloud-production-rg` | root `main.tf` |
 | Virtual network | VNet with compute, AKS, and database subnets | `vnet` |
 | Firewall | Network security group on the compute subnet | `nsg` |
-| Virtual machine | Ubuntu Linux VM (SSH key only, managed identity) | `virtual-machine` |
+| Virtual machine | Ubuntu Linux VM (password login, managed identity) | `virtual-machine` |
 | Kubernetes | AKS cluster (2 nodes) with permission to pull from ACR | `aks` |
 | Object storage | Storage account and private Blob container (GRS, versioning) | `blob-storage` |
 | Managed database | Azure SQL server and database with a private endpoint | `azure-sql` |
@@ -35,7 +35,7 @@ Complete the one-time setup first (see `bootstrap/README.md`). You need:
 - An Entra application with GitHub federated credentials
 - A storage account and `tfstate` container for Terraform state
 - These GitHub variables on `azure-production-plan` and `azure-production-apply`:
-  `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_OBJECT_ID`, `AZURE_VM_SSH_PUBLIC_KEY`, `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`
+  `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_OBJECT_ID`, `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`
 
 The state storage names are not in the code. Set `TF_STATE_RESOURCE_GROUP` and `TF_STATE_STORAGE_ACCOUNT` to the names only. The workflow passes them to `terraform init` with container `tfstate`, key `production.terraform.tfstate`, and OIDC authentication.
 
@@ -47,7 +47,7 @@ The state storage names are not in the code. Set `TF_STATE_RESOURCE_GROUP` and `
 | `project_name` | `multicloud` | Name prefix for resources |
 | `tenant_id` | none (required) | Entra tenant ID. The workflow passes `AZURE_TENANT_ID`. |
 | `deployer_object_id` | none (required) | Service principal object ID, used to grant Key Vault secret access. The workflow passes `AZURE_OBJECT_ID`. |
-| `admin_ssh_public_key` | none (required) | OpenSSH public key for the VM. The workflow passes `AZURE_VM_SSH_PUBLIC_KEY`. |
+| `admin_password` | hardcoded in `variables.tf` | VM administrator password. |
 | `vm_size` | `Standard_D2s_v5` | VM size |
 | `aks_vm_size` | `Standard_D4s_v5` | AKS node size |
 | `sql_sku_name` | `S0` | Azure SQL database tier |
@@ -70,7 +70,7 @@ terraform -chdir=production validate
 terraform -chdir=production plan
 ```
 
-Locally, Terraform prompts for `tenant_id`, `deployer_object_id`, and `admin_ssh_public_key` unless you put them in a `production/terraform.tfvars` file.
+Locally, Terraform prompts for `tenant_id` and `deployer_object_id` unless you put them in a `production/terraform.tfvars` file.
 
 Do not commit `*.tfvars` or state files.
 

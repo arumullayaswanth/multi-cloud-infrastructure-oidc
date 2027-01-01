@@ -207,7 +207,6 @@ Open each environment, click **Add environment variable**, and add the values be
 | `AZURE_OBJECT_ID` | `eceb3973-5be4-4cac-9cc0-34f4713779eb` |
 | `TF_STATE_RESOURCE_GROUP` | `terraform-state-rg` |
 | `TF_STATE_STORAGE_ACCOUNT` | `mctfstateigfy64if` |
-| `AZURE_VM_SSH_PUBLIC_KEY` | Your SSH public key (see below) |
 
 
 ## Step 5: Protect the bootstrap state
