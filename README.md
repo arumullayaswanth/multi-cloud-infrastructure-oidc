@@ -55,7 +55,7 @@ I will use the following example naming convention throughout the setup.
 | ---------------------- | --------------------------------- |
 | GitHub owner           | `arumullayaswanth`                |
 | GitHub repository      | `multi-cloud-infrastructure-oidc` |
-| Branch                 | `main`                            |
+| GitHub environments     | `aws-production-apply`, `gcp-production-apply`, `azure-production-apply` |
 | AWS IAM role           | `github-terraform`                |
 | GCP project            | `tagent-519207`                   |
 | GCP identity pool      | `github-pool`                     |
@@ -147,13 +147,13 @@ Replace the example values with your actual configuration wherever necessary.
 For a repository using the legacy subject format:
 
 ```plaintext
-repo:arumullayaswanth/multi-cloud-infrastructure-oidc:ref:refs/heads/main
+repo:arumullayaswanth/multi-cloud-infrastructure-oidc:environment:aws-production-apply
 ```
 
 For a repository using immutable subjects:
 
 ```plaintext
-repo:OWNER@OWNER_ID/REPO@REPO_ID:ref:refs/heads/main
+repo:OWNER@OWNER_ID/REPO@REPO_ID:environment:aws-production-apply
 ```
 
 
@@ -511,7 +511,7 @@ Add all four to both `gcp-production-plan` and `gcp-production-apply`.
 | Field                   | Value                                          |
 | ----------------------- | ---------------------------------------------- |
 | Name                    | `github-terraform`                             |
-| Supported account types | Accounts in this organizational directory only |
+| Supported account types | Default Directory only - Single tenant         |
 | Redirect URI            | Leave empty                                    |
 
 6\. Click **Register**.
@@ -562,18 +562,25 @@ Registering an application through the portal normally creates its corresponding
 7. Select the GitHub Actions deployment scenario.
 8. Enter the following values.
 
-| Field           | Value                                         |
-| --------------- | --------------------------------------------- |
-| Organization    | `arumullayaswanth`                            |
-| Repository      | `multi-cloud-infrastructure-oidc`             |
-| Entity type     | Branch                                        |
-| Branch          | `main`                                        |
-| Credential name | `github-main`                                 |
-| Issuer          | `https://token.actions.githubusercontent.com` |
-| Audience        | `api://AzureADTokenExchange`                  |
+| Field            | Value                                         |
+| ---------------- | --------------------------------------------- |
+| Organization     | `arumullayaswanth`                            |
+| Organization ID  | `164642237`                                   |
+| Repository       | `multi-cloud-infrastructure-oidc`             |
+| Repository ID    | `1517675625`                                  |
+| Entity type      | Branch                                        |
+| Branch           | `main`                                        |
+| Credential name  | `github-main`                                 |
+| Issuer           | `https://token.actions.githubusercontent.com` |
+| Audience         | `api://AzureADTokenExchange`                  |
 
-9. Verify the generated subject identifier.
+9. Verify the generated subject identifier. It must read:
+   ```text
+   repo:arumullayaswanth@164642237/multi-cloud-infrastructure-oidc@1517675625:ref:refs/heads/main
+   ```
 10. Click **Add**.
+
+> The repository has immutable OIDC subjects turned on, so the subject contains the owner ID and repository ID. Find the IDs with `gh api repos/arumullayaswanth/multi-cloud-infrastructure-oidc --jq '.id, .owner.id'`.
 
 
 
@@ -596,44 +603,62 @@ Registering an application through the portal normally creates its corresponding
 6. Click **Create**.
 
 ## **Step 7: Assign Azure RBAC permissions**
-
 ![Azure: assign RBAC permissions](images/Assign%20Azure%20RBAC%20permissions%20pic-5.jpg)
 
+Terraform creates its own resource group (`multicloud-production-rg`) and everything in it, so assign the roles on the **subscription**, not on a resource group.
 
-1. Navigate to **Resource groups**.
-2. Select `tagent-production-rg`.
-3. Click **Access control (IAM)**.
-4. Click **Add â†’ Add role assignment**.
-5. Search for **Network Contributor**.
-6. Select the role.
-7. Click **Next**.
+| Role | Scope | Why |
+| ---- | ----- | --- |
+| Contributor | Subscription | Create the resource group, VNet, VM, AKS, ACR, Key Vault and storage |
+| User Access Administrator | Subscription | Create the AKS AcrPull and Key Vault Secrets Officer role assignments |
+| Storage Blob Data Contributor | Terraform state storage account | Read and write the Terraform state |
+
+Contributor already includes Network Contributor, Virtual Machine Contributor and the other service roles, so you do not need to add them separately.
+
+### **Assign Contributor and User Access Administrator**
+1. Search for **Subscriptions** and select your subscription.
+2. Click **Access control (IAM)**.
+3. Click **Add → Add role assignment**.
+4. Open the **Privileged administrator roles** tab.
+5. Select **Contributor**.
+6. Click **Next**.
 ![Azure RBAC role assignment](images/Assign%20Azure%20RBAC%20permissions%20pic-6.jpg)
-8. Select **User, group, or service principal**.
-9. Click **Select members**.
-10. Search for `github-terraform`.
-11. Select the service principal.
-12. Click **Select**.
-13. Click **Review + assign**.
-14. Confirm the role assignment.
+7. Select **User, group, or service principal**.
+8. Click **Select members**.
+9. Search for `github-terraform`.
+10. Select the service principal.
+11. Click **Select**.
+12. Click **Review + assign**.
+13. Confirm the role assignment.
+14. Repeat steps 3 to 13 for **User Access Administrator**. When asked about conditions, allow the roles `AcrPull` and `Key Vault Secrets Officer`, or allow all roles.
 
+## **Step 8: Create the Terraform state storage account**
 
+### **1. Create the storage account**
+1. Search for **Storage accounts**.
+2. Click **Create**.
+3. Select resource group `tagent-production-rg`.
+4. Enter the name `mctfstate12345`.
+5. Click **Review + create**.
+6. Click **Create**.
 
-### **Example infrastructure permissions**
+### **2. Create the container**
+1. Open the storage account.
+2. Click **Data storage → Containers**.
+3. Click **+ Container**.
+4. Enter `tfstate`.
+5. Click **Create**.
 
-| Infrastructure     | Azure RBAC role                                |
-| ------------------ | ---------------------------------------------- |
-| Virtual network    | Network Contributor                            |
-| Virtual machine    | Virtual Machine Contributor                    |
-| AKS                | Azure Kubernetes Service Contributor Role      |
-| Storage accounts   | Storage Account Contributor                    |
-| Azure SQL          | SQL DB Contributor                             |
-| Container registry | Container Registry Contributor and Data Access |
-| Monitoring         | Monitoring Contributor                         |
-| Key Vault          | Key Vault Contributor                          |
+### **3. Assign Storage Blob Data Contributor**
+1. In the storage account, click **Access control (IAM)**.
+2. Click **Add → Add role assignment**.
+3. Select **Storage Blob Data Contributor**.
+4. Click **Next**.
+5. Click **Select members**.
+6. Select `github-terraform`.
+7. Click **Review + assign**.
 
-Management-plane permissions and data-plane permissions are different. For example, state access requires appropriate **Storage Blob Data** permissions, while reading Key Vault secrets requires separate data-plane authorization.
-
-## **Step 8: GitHub Actions authentication**
+## **Step 9: GitHub Actions authentication**
 
 ```yaml
 permissions:
@@ -663,8 +688,8 @@ steps:
 | `AZURE_CLIENT_ID` | Entra ID → App registrations → `github-terraform` → **Application (client) ID** |
 | `AZURE_TENANT_ID` | Same page → **Directory (tenant) ID** |
 | `AZURE_SUBSCRIPTION_ID` | Subscriptions → **Subscription ID** |
-| `AZURE_TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
-| `AZURE_TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |
+| `AZURE_TF_STATE_RESOURCE_GROUP` | `tagent-production-rg`, the resource group that holds the state storage account (Step 6) |
+| `AZURE_TF_STATE_STORAGE_ACCOUNT` | `mctfstate12345` |
 
 
 # **5. GitHub â€” Configure Variables and Environments**
