@@ -83,7 +83,7 @@ jobs:
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.9.8
+          terraform_version: 1.11.4
           terraform_wrapper: false
 
       # Sign in to AWS without stored keys (OIDC).

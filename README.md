@@ -130,7 +130,7 @@ Replace the example values with your actual configuration wherever necessary.
     {
       "Effect": "Allow",
       "Principal": {
-        "Federated": "arn:aws:iam::YOUR_ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+        "Federated": "arn:aws:iam::713939171080:oidc-provider/token.actions.githubusercontent.com"
       },
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
@@ -138,7 +138,7 @@ Replace the example values with your actual configuration wherever necessary.
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
         },
         "StringLike": {
-          "token.actions.githubusercontent.com:sub": "repo:YOUR-GITHUB-USERNAME/REP_NAME:*"
+          "token.actions.githubusercontent.com:sub": "repo:arumullayaswanth@164642237/multi-cloud-infrastructure-oidc@1517675625:*"
         }
       }
     }
@@ -147,6 +147,14 @@ Replace the example values with your actual configuration wherever necessary.
 
 ```
 
+
+The `*` at the end matches what GitHub adds after the repository. The workflow job uses `environment: ${{ matrix.cloud }}-production-apply` (line 48 of `deploy-infrastructure.yml`), so for AWS GitHub sends:
+```plaintext
+repo:arumullayaswanth@164642237/multi-cloud-infrastructure-oidc@1517675625:environment:aws-production-apply
+```
+GitHub creates the `aws-production-apply` environment automatically on the first run if it does not exist.
+
+To allow only that environment, replace the `*` with `environment:aws-production-apply`.
 For a repository using the legacy subject format:
 
 ```plaintext
