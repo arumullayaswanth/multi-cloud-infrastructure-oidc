@@ -33,13 +33,14 @@ module "nsg" {
   subnet_id           = module.vnet.compute_subnet_id
   tags                = local.tags
 }
+data "azurerm_client_config" "current" {}
 module "key_vault" {
   source                   = "../../modules/key-vault"
   name                     = "${local.name}-kv"
   location                 = var.location
   resource_group_name      = azurerm_resource_group.this.name
   tenant_id                = var.tenant_id
-  deployer_object_id       = var.deployer_object_id
+  deployer_object_id       = data.azurerm_client_config.current.object_id
   purge_protection_enabled = var.key_vault_purge_protection
   tags                     = local.tags
 }

@@ -13,10 +13,6 @@ variable "tenant_id" {
   type        = string
 }
 
-variable "deployer_object_id" {
-  description = "Object ID of the identity running Terraform. Gets Key Vault secret access. The workflow passes AZURE_OBJECT_ID."
-  type        = string
-}
 
 variable "admin_password" {
   description = "Administrator password for the VM."

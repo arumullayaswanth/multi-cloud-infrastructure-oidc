@@ -258,7 +258,7 @@ steps:
 
 | API name                            | API identifier                        |
 | ----------------------------------- | ------------------------------------- |
-| IAM API                             | `iam.googleapis.com`                  |
+| Identity and Access Management (IAM) API| `iam.googleapis.com`                  |
 | IAM Service Account Credentials API | `iamcredentials.googleapis.com`       |
 | Security Token Service API          | `sts.googleapis.com`                  |
 | Cloud Resource Manager API          | `cloudresourcemanager.googleapis.com` |
@@ -325,12 +325,25 @@ github-terraform@tagent-519207.iam.gserviceaccount.com
 | Provider type | OpenID Connect                                |
 | Provider name | `github-provider`                             |
 | Provider ID   | `github-provider`                             |
-| Issuer URL    | `https://token.actions.githubusercontent.com` |
+| Issuer URL(GitHub Actions (OIDC) Issuer URL)    | `https://token.actions.githubusercontent.com` |
 | Audience      | Default audience                              |
 
 4\. Click **Continue**.
 
 3. **Configure attribute mapping**
+---
+- This is the attribute mapping on your GCP Workload Identity provider. It controls how GitHub's OIDC token is turned into identity values that Google can check.
+
+**How it works.** When the workflow runs, GitHub issues a signed token with claims such as `sub`, `repository` and `ref`. In each mapping, the right side (`assertion.X`) reads claim `X` from that token. The left side is the Google attribute that receives the value.
+
+| Google attribute | Token claim | What it holds |
+|---|---|---|
+| `google.subject` | `sub` | The main identity of the caller. Required. GitHub sets it to something like `repo:owner/repo:environment:gcp-production-apply`. |
+| `attribute.repository` | `repository` | The repo name, for example `arumullayaswanth/multi-cloud-infrastructure-oidc`. |
+| `attribute.repository_id` | `repository_id` | The repo's numeric ID. It stays the same if the repo is renamed. |
+| `attribute.repository_owner_id` | `repository_owner_id` | The numeric ID of the owning user or organization. |
+| `attribute.ref` | `ref` | The branch or tag that triggered the run, for example `refs/heads/main`. |
+---
 
 
 Under **Configure provider attributes**, add the following mappings.
@@ -359,7 +372,7 @@ assertion.repository_id == '1517675625' &&
 assertion.ref == 'refs/heads/main'
 ```
 
-
+- save
 
 ## **Step 5: Connect the service account to the identity pool**
 
@@ -372,10 +385,10 @@ assertion.ref == 'refs/heads/main'
 6. Select **Only identities matching the filter**.
 7. Configure the following values.
 
-| Field            | Value                             |
-| ---------------- | --------------------------------- |
-| Attribute name   | `repository_id`                   |
-| Attribute value  | Your numeric GitHub repository ID |
+| Field            | Value                             |   Attribute value  | 
+| ---------------- | --------------------------------- |------------------- | 
+| Attribute name   | `repository_id`                   |  1517675625        | 
+| Attribute value  | Your numeric GitHub repository ID |                    | 
 | IAM role granted | Workload Identity User            |
 
 8. Click **Save**.
@@ -456,6 +469,18 @@ steps:
       GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
     run: gcloud projects describe "$GCP_PROJECT_ID"
 ```
+
+### Your values (copy these)
+
+| Variable | Value |
+|---|---|
+| `GCP_PROJECT_ID` | `tagent-519207` |
+| `GCP_WIF_PROVIDER` | `projects/243790639903/locations/global/workloadIdentityPools/github-pool/providers/github-provider` |
+| `GCP_SERVICE_ACCOUNT` | `github-terraform@tagent-519207.iam.gserviceaccount.com` |
+| `TF_STATE_BUCKET` | `multicloud-terraform-state-243790639903` |
+
+Add all four to both `gcp-production-plan` and `gcp-production-apply`.
+
 --- 
 
 # **4. Azure - Federated Identity Credentials**
@@ -630,6 +655,18 @@ steps:
     run: az account show
 ```
 
+
+## Azure
+
+| GitHub variable | Where to find it |
+|---|---|
+| `AZURE_CLIENT_ID` | Entra ID → App registrations → `github-terraform` → **Application (client) ID** |
+| `AZURE_TENANT_ID` | Same page → **Directory (tenant) ID** |
+| `AZURE_SUBSCRIPTION_ID` | Subscriptions → **Subscription ID** |
+| `TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
+| `TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |
+
+
 # **5. GitHub â€” Configure Variables and Environments**
 
 
@@ -659,7 +696,6 @@ For production, preferably configure these variables at the environment level.
 | `AZURE_CLIENT_ID`       | Azure |
 | `AZURE_TENANT_ID`       | Azure |
 | `AZURE_SUBSCRIPTION_ID` | Azure |
-| `AZURE_OBJECT_ID`       | Azure |
 | `TF_STATE_BUCKET`       | AWS, GCP |
 | `TF_STATE_KMS_KEY_ARN`  | AWS (optional) |
 | `TF_STATE_RESOURCE_GROUP` | Azure |

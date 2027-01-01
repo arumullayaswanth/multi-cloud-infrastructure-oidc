@@ -324,7 +324,6 @@ Azure outputs are used as these GitHub variables:
 | `azure_client_id` | `AZURE_CLIENT_ID` |
 | `azure_tenant_id` | `AZURE_TENANT_ID` |
 | `azure_subscription_id` | `AZURE_SUBSCRIPTION_ID` |
-| `azure_object_id` | `AZURE_OBJECT_ID` |
 | `state_resource_group_name` | `TF_STATE_RESOURCE_GROUP` |
 | `state_storage_account_name` | `TF_STATE_STORAGE_ACCOUNT` |
 

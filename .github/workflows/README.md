@@ -60,6 +60,5 @@ Add all four to both `gcp-production-plan` and `gcp-production-apply`.
 | `AZURE_CLIENT_ID` | Entra ID → App registrations → `github-terraform` → **Application (client) ID** |
 | `AZURE_TENANT_ID` | Same page → **Directory (tenant) ID** |
 | `AZURE_SUBSCRIPTION_ID` | Subscriptions → **Subscription ID** |
-| `AZURE_OBJECT_ID` | Entra ID → **Enterprise applications** → `github-terraform` → **Object ID** |
 | `TF_STATE_RESOURCE_GROUP` | Resource group that holds the state storage account |
 | `TF_STATE_STORAGE_ACCOUNT` | Storage accounts → account **name** |
