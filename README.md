@@ -130,18 +130,21 @@ Replace the example values with your actual configuration wherever necessary.
     {
       "Effect": "Allow",
       "Principal": {
-        "Federated": "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+        "Federated": "arn:aws:iam::YOUR_ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
       },
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": {
-          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "EXPECTED_GITHUB_SUBJECT"
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": "repo:YOUR-GITHUB-USERNAME/REP_NAME:*"
         }
       }
     }
   ]
 }
+
 ```
 
 For a repository using the legacy subject format:
@@ -568,15 +571,15 @@ Registering an application through the portal normally creates its corresponding
 | Organization ID  | `164642237`                                   |
 | Repository       | `multi-cloud-infrastructure-oidc`             |
 | Repository ID    | `1517675625`                                  |
-| Entity type      | Branch                                        |
-| Branch           | `main`                                        |
-| Credential name  | `github-main`                                 |
+| Entity type      | Environment                                   |
+| Environment name | `azure-production-apply`                      |
+| Credential name  | `github-azure-production-apply`               |
 | Issuer           | `https://token.actions.githubusercontent.com` |
 | Audience         | `api://AzureADTokenExchange`                  |
 
 9. Verify the generated subject identifier. It must read:
    ```text
-   repo:arumullayaswanth@164642237/multi-cloud-infrastructure-oidc@1517675625:ref:refs/heads/main
+   repo:arumullayaswanth@164642237/multi-cloud-infrastructure-oidc@1517675625:environment:azure-production-apply
    ```
 10. Click **Add**.
 
@@ -604,33 +607,28 @@ Registering an application through the portal normally creates its corresponding
 
 ## **Step 7: Assign Azure RBAC permissions**
 ![Azure: assign RBAC permissions](images/Assign%20Azure%20RBAC%20permissions%20pic-5.jpg)
+Terraform creates its own resource group (`multicloud-production-rg`) and everything in it, so give `github-terraform` the **Owner** role on the **subscription**, not on a resource group. Owner gives full access: it can create every resource and the AKS and Key Vault role assignments.
 
-Terraform creates its own resource group (`multicloud-production-rg`) and everything in it, so assign the roles on the **subscription**, not on a resource group.
-
-| Role | Scope | Why |
-| ---- | ----- | --- |
-| Contributor | Subscription | Create the resource group, VNet, VM, AKS, ACR, Key Vault and storage |
-| User Access Administrator | Subscription | Create the AKS AcrPull and Key Vault Secrets Officer role assignments |
-| Storage Blob Data Contributor | Terraform state storage account | Read and write the Terraform state |
-
-Contributor already includes Network Contributor, Virtual Machine Contributor and the other service roles, so you do not need to add them separately.
-
-### **Assign Contributor and User Access Administrator**
-1. Search for **Subscriptions** and select your subscription.
-2. Click **Access control (IAM)**.
-3. Click **Add → Add role assignment**.
-4. Open the **Privileged administrator roles** tab.
-5. Select **Contributor**.
-6. Click **Next**.
+### **Assign Owner on the subscription**
+1. Search for **Subscriptions**.
+2. Select your subscription.
+3. Click **Access control (IAM)**.
+4. Click **Add → Add role assignment**.
+5. Click the **Privileged administrator roles** tab.
+6. Select **Owner**.
+7. Click **Next**.
 ![Azure RBAC role assignment](images/Assign%20Azure%20RBAC%20permissions%20pic-6.jpg)
-7. Select **User, group, or service principal**.
-8. Click **Select members**.
-9. Search for `github-terraform`.
-10. Select the service principal.
-11. Click **Select**.
-12. Click **Review + assign**.
-13. Confirm the role assignment.
-14. Repeat steps 3 to 13 for **User Access Administrator**. When asked about conditions, allow the roles `AcrPull` and `Key Vault Secrets Officer`, or allow all roles.
+8. Select **User, group, or service principal**.
+9. Click **Select members**.
+10. Search for `github-terraform`.
+11. Select it and click **Select**.
+12. Click **Next**.
+13. Under **What user can do**, select **Allow user to assign all roles except privileged administrator roles Owner, UAA, RBAC (Recommended)**.
+14. Click **Review + assign**.
+15. Click **Review + assign** again to confirm.
+16. Wait 1 to 2 minutes before running the workflow.
+
+> The state storage account still needs **Storage Blob Data Contributor** (Step 8). Owner does not include access to blob data.
 
 ## **Step 8: Create the Terraform state storage account**
 
